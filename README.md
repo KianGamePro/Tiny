@@ -1,6 +1,7 @@
 # Tiny
 
 Tiny is a Windows desktop utility that packs one file into a `.tiny` archive and restores it later. Normal compression is lossless: the file contents are recovered as they were packed. An optional media setting can re-encode JPEGs and supported videos to reduce their size, with a possible quality loss.
+Note: If you want to share .tiny files the one that you are sharing to needs to have Tiny app.
 
 ## Download and install
 
