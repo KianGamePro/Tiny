@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+publish/
+Installer/Output/
+work/
+*.user
+*.suo
+*.pfx
+*.cer
+*.msix
+*.log
+.vs/
+.idea/

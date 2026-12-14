@@ -1,0 +1,16 @@
+sample,method,archive_bytes,smaller_percent,median_ms,throughput_mib_per_second
+Text,Store,1048603,-0.00,1.20,833.40
+Text,Deflate-Optimal,7788,99.26,1.32,758.73
+Text,Brotli-4,129,99.99,1.89,529.27
+Text,Brotli-9,125,99.99,2.62,382.10
+Text,Brotli-11,115,99.99,13.65,73.23
+Repeated,Store,1048607,-0.00,1.10,912.74
+Repeated,Deflate-Optimal,1071,99.90,1.44,695.36
+Repeated,Brotli-4,44,100.00,1.85,541.01
+Repeated,Brotli-9,44,100.00,1.62,616.71
+Repeated,Brotli-11,45,100.00,21.96,45.54
+Random,Store,1048605,-0.00,1.29,777.12
+Random,Deflate-Optimal,1048931,-0.03,24.58,40.68
+Random,Brotli-4,1048610,-0.00,2.98,335.31
+Random,Brotli-9,1048610,-0.00,19.21,52.04
+Random,Brotli-11,1048610,-0.00,280.01,3.57

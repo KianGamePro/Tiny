@@ -1,0 +1,25 @@
+name: Windows build and benchmark
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish Tiny
+        run: dotnet publish Tiny.csproj -c Release -r win-x64 -p:Platform=x64 -o publish
+      - name: Build Explorer command handler
+        run: dotnet build TinyShellExtension/TinyShellExtension.csproj -c Release
+      - name: Run compression benchmark
+        run: dotnet run --project Tiny.Benchmarks -c Release
