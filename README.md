@@ -108,3 +108,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for compatibility and change guidelines. 
 - GitHub Actions runs the Windows build, benchmark, and release workflows.
 
 Tiny is maintained by Kian Azizi. The repository currently has no open-source license. Until a license is added, all rights to Tiny's original source and assets are reserved; do not assume the code can be redistributed or modified under an open-source license.
+The app is builded with AI but tested but humans.
+فاا=
+فا
