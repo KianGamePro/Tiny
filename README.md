@@ -1,6 +1,7 @@
 # Tiny
 
 Tiny is a Windows desktop utility that packs one file into a `.tiny` archive and restores it later. Normal compression is lossless: the file contents are recovered as they were packed. An optional media setting can re-encode JPEGs and supported videos to reduce their size, with a possible quality loss.
+Note: If you want to share .tiny files the one that you are sharing to needs to have Tiny app.
 
 ## Download and install
 
@@ -107,3 +108,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for compatibility and change guidelines. 
 - GitHub Actions runs the Windows build, benchmark, and release workflows.
 
 Tiny is maintained by Kian Azizi. The repository currently has no open-source license. Until a license is added, all rights to Tiny's original source and assets are reserved; do not assume the code can be redistributed or modified under an open-source license.
+The app is builded with AI but tested but humans.
+فاا=
+فا
