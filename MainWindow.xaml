@@ -290,7 +290,7 @@
                                 <Image x:Name="AboutLogo" Width="72" Height="72" />
                                 <StackPanel VerticalAlignment="Center" Spacing="2">
                                     <TextBlock Text="Tiny" Style="{StaticResource SubtitleTextBlockStyle}" />
-                                    <TextBlock Text="Version 1.0.0 · file format v2 (.tiny)" Opacity="0.7" />
+                                    <TextBlock Text="Version 1.0.1 · file format v2 (.tiny)" Opacity="0.7" />
                                     <TextBlock Text="One file in, one file out. Open it and the original opens."
                                                Opacity="0.7" TextWrapping="Wrap" />
                                     <Button Content="View source" Click="ViewSource_Click" HorizontalAlignment="Left" Margin="0,8,0,0" />

@@ -4,11 +4,11 @@ Tiny is a Windows desktop utility that packs one file into a `.tiny` archive and
 
 ## Download and install
 
-The setup program is named **TinySetup.exe**. It installs the app and can add `.tiny` file association, Windows 11 and classic right-click commands, and an optional desktop shortcut. The Explorer commands are included in the setup; do not download the MSIX packages separately.
+The setup program is named **TinySetup.exe**. It installs the app and can add `.tiny` file association, classic right-click commands, and an optional desktop shortcut. On Windows 11, classic commands are under **Show more options**. The setup removes older Tiny compact-menu registrations and does not add commands to the Windows 11 compact menu.
 
 The first public GitHub release has not been published yet. When it is available, the installer will be linked from [GitHub Releases](https://github.com/KianGamePro/Tiny/releases). To make a local installer, follow [Build from source](#build-from-source).
 
-During installation, the Explorer option registers Tiny's commands. Windows may ask for permission to trust the signing certificate used by the sparse package. This is needed for Windows 11's compact menu. The installer uses a self-signed certificate for this Explorer integration; it is not a Microsoft Store or publisher-signing certificate.
+During installation, the Explorer option adds **Compress to Tiny** for regular files and **Restore original** for `.tiny` files to the classic menu.
 
 ## Use Tiny
 
@@ -74,12 +74,12 @@ dotnet run --project Tiny.Benchmarks -c Release
 
 ### Requirements
 
-- Windows 10 version 2004 (build 19041) or later; Windows 11 is required for the compact context menu.
+- Windows 10 version 2004 (build 19041) or later.
 - .NET 8 SDK.
 - Inno Setup 7 to build the installer.
 - Internet access on the first build so NuGet can restore the Windows App SDK and Windows SDK Build Tools packages.
 
-The project builds the app, the `IExplorerCommand` COM host, two sparse MSIX packages for Explorer integration, then bundles them into the setup program.
+The project builds the app and bundles it into the setup program. No sparse packages or signing certificate are needed.
 
 ```powershell
 git clone https://github.com/KianGamePro/Tiny.git
@@ -93,7 +93,7 @@ The installer is written to `Installer/Output/TinySetup.exe`. To publish only th
 dotnet publish Tiny.csproj -c Release -r win-x64 -p:Platform=x64 -o publish
 ```
 
-The installer currently targets x64 Windows. A local build creates or reuses a development signing certificate for the sparse context-menu packages. The certificate is separate from signing the installer executable. CI builds the app and runs the benchmark; release tags build and attach `TinySetup.exe` to a GitHub Release.
+The installer currently targets x64 Windows. CI builds the app and runs the benchmark; release tags build and attach `TinySetup.exe` to a GitHub Release.
 
 ## Contributing
 

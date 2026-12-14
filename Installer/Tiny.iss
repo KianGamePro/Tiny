@@ -2,7 +2,7 @@
 ; Easiest: run build-installer.ps1 in the project folder.
 #define AppName "Tiny"
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 #define AppExe "Tiny.exe"
 #ifndef PublishDir
@@ -39,15 +39,19 @@ WizardStyle=modern
 
 [Tasks]
 Name: "associate"; Description: "Open .tiny files with Tiny"; GroupDescription: "File association:"
-Name: "contextmenu"; Description: "Add right-click menu entries (Compress to Tiny, Restore original)"; GroupDescription: "Explorer:"
+Name: "contextmenu"; Description: "Add classic right-click menu entries (Compress to Tiny, Restore original)"; GroupDescription: "Explorer:"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "Output\TinyContextMenuCompress.msix"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: contextmenu
-Source: "Output\TinyContextMenuRestore.msix"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: contextmenu
-Source: "Output\TinyContextMenu.cer"; DestDir: "{app}"; Flags: ignoreversion
-Source: "ContextMenuSetup.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "RemoveModernContextMenu.ps1"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+Type: files; Name: "{app}\TinyContextMenu.cer"
+Type: files; Name: "{app}\TinyShellExtension.dll"
+Type: files; Name: "{app}\TinyShellExtension.deps.json"
+Type: files; Name: "{app}\TinyShellExtension.runtimeconfig.json"
+Type: files; Name: "{app}\TinyShellExtension.comhost.dll"
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -65,7 +69,7 @@ Root: HKA; Subkey: "Software\Classes\*\shell\TinyCompress\command"; ValueType: s
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tiny\shell\restoreOriginal"; ValueType: string; ValueData: "Restore original"; Flags: uninsdeletekey; Tasks: contextmenu
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tiny\shell\restoreOriginal"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe},0"; Tasks: contextmenu
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tiny\shell\restoreOriginal\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" --extract ""%1"""; Tasks: contextmenu
-; Remove the older non-working Tiny submenu from existing installs.
+; Remove submenu keys left by previous modern-menu experiments.
 Root: HKA; Subkey: "Software\Classes\*\shell\TinyModernMenu"; Flags: deletekey; Tasks: contextmenu
 Root: HKA; Subkey: "Software\Classes\Tiny.File\shell\TinyModernMenu"; Flags: deletekey; Tasks: contextmenu
 Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\CommandStore\shell\TinyModernCompress"; Flags: deletekey; Tasks: contextmenu
@@ -81,12 +85,11 @@ Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\CommandSt
 Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\CommandStore\shell\TinyModernExtract"; Flags: deletekey; Tasks: not contextmenu
 
 [Run]
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoLogo -NoProfile -ExecutionPolicy Bypass -File ""{app}\ContextMenuSetup.ps1"" -Mode Install -CompressPackagePath ""{tmp}\TinyContextMenuCompress.msix"" -RestorePackagePath ""{tmp}\TinyContextMenuRestore.msix"" -CertificatePath ""{app}\TinyContextMenu.cer"" -ExternalLocation ""{app}"""; Description: "Register Tiny in the Windows 11 context menu"; StatusMsg: "Registering Windows 11 context menu..."; Flags: runhidden waituntilterminated; Tasks: contextmenu
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoLogo -NoProfile -ExecutionPolicy Bypass -File ""{app}\ContextMenuSetup.ps1"" -Mode Remove -CertificatePath ""{app}\TinyContextMenu.cer"""; StatusMsg: "Removing Tiny context menu registration..."; Flags: runhidden waituntilterminated; Tasks: not contextmenu
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoLogo -NoProfile -ExecutionPolicy Bypass -File ""{app}\RemoveModernContextMenu.ps1"""; Description: "Remove obsolete Windows 11 menu registration"; StatusMsg: "Removing obsolete Windows 11 menu..."; Flags: runhidden waituntilterminated
 Filename: "{app}\{#AppExe}"; Description: "Launch Tiny"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoLogo -NoProfile -ExecutionPolicy Bypass -File ""{app}\ContextMenuSetup.ps1"" -Mode Remove -CertificatePath ""{app}\TinyContextMenu.cer"""; StatusMsg: "Removing Tiny from the Windows 11 context menu..."; Flags: runhidden waituntilterminated; RunOnceId: "RemoveTinyContextMenu"
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoLogo -NoProfile -ExecutionPolicy Bypass -File ""{app}\RemoveModernContextMenu.ps1"""; StatusMsg: "Removing obsolete Windows 11 menu registration..."; Flags: runhidden waituntilterminated; RunOnceId: "RemoveTinyModernMenu"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Temp\Tiny"
