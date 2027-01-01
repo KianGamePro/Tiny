@@ -14,5 +14,6 @@
                        Style="{StaticResource CaptionTextBlockStyle}" />
         </StackPanel>
         <ProgressRing Width="24" Height="24" IsActive="True" />
+        <Button x:Name="CancelButton" Content="Cancel" Visibility="Collapsed" Click="Cancel_Click" VerticalAlignment="Center" />
     </StackPanel>
 </Window>

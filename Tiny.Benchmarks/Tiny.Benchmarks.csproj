@@ -7,5 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\TinyFile.cs" Link="TinyFile.cs" />
+    <Compile Include="..\TinyTransforms.cs" Link="TinyTransforms.cs" />
+    <Compile Include="..\X86Filter.cs" Link="X86Filter.cs" />
   </ItemGroup>
 </Project>

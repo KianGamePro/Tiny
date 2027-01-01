@@ -1,4 +1,4 @@
-# Build Tiny and the legacy-only installer on Windows.
+# Build Tiny and its installer (including the optional Windows 11 right-click menu add-on) on Windows.
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
@@ -20,12 +20,22 @@ if (Test-Path -LiteralPath $vswhere) {
         Select-Object -First 1
 }
 
-if ($msbuild) {
-    Write-Host "Using Visual Studio MSBuild: $msbuild"
-    & $msbuild "$PSScriptRoot\Tiny.csproj" /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 "/p:Version=$appVersion" "/p:PublishDir=$pub\"
-} else {
-    Write-Host 'Visual Studio not found, using the .NET SDK instead.'
-    dotnet publish "$PSScriptRoot\Tiny.csproj" -c Release -r win-x64 -p:Platform=x64 "/p:Version=$appVersion" -o $pub
+function Invoke-TinyPublish([string[]]$Extra) {
+    $global:LASTEXITCODE = 0
+    if ($msbuild) {
+        Write-Host "Using Visual Studio MSBuild: $msbuild"
+        & $msbuild "$PSScriptRoot\Tiny.csproj" /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 "/p:Version=$appVersion" "/p:PublishDir=$pub\" @Extra
+    } else {
+        Write-Host 'Visual Studio not found, using the .NET SDK instead.'
+        dotnet publish "$PSScriptRoot\Tiny.csproj" -c Release -r win-x64 -p:Platform=x64 "/p:Version=$appVersion" -o $pub @Extra
+    }
+}
+
+Invoke-TinyPublish @()
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning 'The build with precompiled code (ReadyToRun) failed; trying again without it (Tiny will start a little slower).'
+    if (Test-Path -LiteralPath $pub) { Remove-Item -LiteralPath $pub -Recurse -Force }
+    Invoke-TinyPublish @('-p:TinyFastStartup=false')
 }
 if ($LASTEXITCODE -ne 0) {
     throw "Build failed (see the first error above). If it mentions Microsoft.Build.Packaging.Pri.Tasks, install Visual Studio Community with the '.NET desktop development' workload and run this again."
@@ -48,6 +58,9 @@ if (-not (Test-Path -LiteralPath $appResources)) {
     throw "The compiled application resource index was not found at '$appResources'."
 }
 Copy-Item -LiteralPath $appResources -Destination $pub -Force
+# A process that carries package identity (for example when started from the Windows 11 menu package) looks
+# for "resources.pri", not "Tiny.pri". Ship both names; they are the same file.
+Copy-Item -LiteralPath $appResources -Destination (Join-Path $pub 'resources.pri') -Force
 
 # Keep image and icon assets beside the unpackaged executable. In particular,
 # Logo.png is loaded by the main and file-action windows at runtime.
@@ -55,6 +68,25 @@ $sourceAssets = Join-Path $PSScriptRoot 'Assets'
 $publishAssets = Join-Path $pub 'Assets'
 New-Item -ItemType Directory -Path $publishAssets -Force | Out-Null
 Copy-Item -Path (Join-Path $sourceAssets '*') -Destination $publishAssets -Recurse -Force
+
+# Helper programs for format v3 (JPEG XL for JPEG/PNG photos, FLAC for WAV audio), downloaded with pinned checksums.
+# Optional: if a download fails, the build continues and Tiny falls back to plain compression for those types.
+try {
+    & (Join-Path $PSScriptRoot 'Installer\Get-Tools.ps1') -Destination (Join-Path $pub 'Tools')
+} catch {
+    Write-Warning "Skipping the helper tools: $($_.Exception.Message)"
+}
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'THIRD-PARTY-NOTICES.txt') -Destination $pub -Force
+
+# Windows 11 compact right-click menu add-on (COM handler + signed sparse package).
+# Optional: if it can't be built here, the installer is still built, just without that option.
+try {
+    & (Join-Path $PSScriptRoot 'Installer\Build-ShellMenu.ps1') -PublishDir $pub -Version $appVersion
+} catch {
+    Write-Warning "Skipping the Windows 11 menu add-on: $($_.Exception.Message)"
+    $shellDir = Join-Path $pub 'Shell'
+    if (Test-Path -LiteralPath $shellDir) { Remove-Item -LiteralPath $shellDir -Recurse -Force }
+}
 
 $outputDir = Join-Path $PSScriptRoot 'Installer\Output'
 New-Item -ItemType Directory -Force $outputDir | Out-Null

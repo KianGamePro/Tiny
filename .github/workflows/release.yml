@@ -24,8 +24,23 @@ jobs:
         env:
           TINY_VERSION: ${{ github.ref_name }}
         run: .\build-installer.ps1
+      - name: Release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          # The update dialog in Tiny shows these notes, so they come from the changelog section of this version.
+          $version = $env:GITHUB_REF_NAME.TrimStart('v', 'V')
+          $lines = @(Get-Content -LiteralPath CHANGELOG.md)
+          $start = $lines | Select-String -Pattern ('^## \[' + [regex]::Escape($version) + '\]') | Select-Object -First 1
+          $notes = "Tiny $version"
+          if ($start) {
+            $rest = @($lines[$start.LineNumber..($lines.Count - 1)])
+            $next = $rest | Select-String -Pattern '^## \[' | Select-Object -First 1
+            $section = if ($next -and $next.LineNumber -gt 1) { $rest[0..($next.LineNumber - 2)] } elseif ($next) { @() } else { $rest }
+            $notes = ($section -join "`n").Trim()
+          } else { Write-Warning "No CHANGELOG.md section for $version; using a short note." }
+          Set-Content -LiteralPath release-notes.md -Value $notes -Encoding UTF8
       - name: Publish GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME .\Installer\Output\TinySetup.exe --title $env:GITHUB_REF_NAME --generate-notes
+        run: gh release create $env:GITHUB_REF_NAME .\Installer\Output\TinySetup.exe --title $env:GITHUB_REF_NAME --notes-file release-notes.md

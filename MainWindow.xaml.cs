@@ -18,10 +18,13 @@ public sealed partial class MainWindow : Window
 {
     readonly TinySettings _s = TinySettings.Load();
     bool _loading = true;
+    CancellationTokenSource? _cts;
 
     public MainWindow()
     {
         InitializeComponent();
+        var appVersion = typeof(App).Assembly.GetName().Version;
+        VersionText.Text = $"Version {appVersion?.Major}.{appVersion?.Minor}.{appVersion?.Build} · file format v{TinyFile.FormatVersion} (.tiny)";
         // Subscribe after XAML has finished creating the panels. The selected
         // NavigationView item can raise SelectionChanged during InitializeComponent.
         Nav.SelectionChanged += Nav_SelectionChanged;
@@ -44,7 +47,19 @@ public sealed partial class MainWindow : Window
         ApplySettingsToUi();
         _loading = false;
         RefreshSummary();
-        if (_s.AutoUpdate) _ = CheckUpdatesAsync(automatic: true);
+        // Check once the window is on screen (the dialog needs it), and not on every start: at most every 6 hours.
+        if (Content is FrameworkElement root)
+        {
+            async void OnLoaded(object s, RoutedEventArgs e)
+            {
+                root.Loaded -= OnLoaded;
+                // One dialog at a time: the ffmpeg popup first, then the update check.
+                await PromptForFfmpegAsync();
+                if (_s.AutoUpdate && DateTime.UtcNow - _s.LastUpdateCheckUtc > TimeSpan.FromHours(6))
+                    _ = CheckUpdatesAsync(automatic: true);
+            }
+            root.Loaded += OnLoaded;
+        }
     }
 
     // ---------- navigation ----------
@@ -90,6 +105,17 @@ public sealed partial class MainWindow : Window
         PreviewSwitch.IsOn = _s.IncludePreview;
         FallbackSwitch.IsOn = _s.StoreIfLarger;
         DeleteSwitch.IsOn = _s.DeleteOriginal;
+        SmartPhotosSwitch.IsOn = _s.SmartPhotos;
+        SmartAudioSwitch.IsOn = _s.SmartAudio;
+        SmartPngSwitch.IsOn = _s.SmartPng;
+        SmartExecutablesSwitch.IsOn = _s.SmartExecutables;
+        SkipIncompressibleSwitch.IsOn = _s.SkipIncompressible;
+        SmartVideoSwitch.IsOn = _s.SmartVideo;
+        GpuSwitch.IsOn = _s.UseGpu;
+        VideoCodecBox.SelectedIndex = (int)_s.VideoCodec;
+        VideoQualityBox.SelectedIndex = (int)_s.VideoQuality;
+        VideoSpeedBox.SelectedIndex = (int)_s.VideoSpeed;
+        UpdateSmartUi();
         MediaOptimizeSwitch.IsOn = _s.OptimizeMedia;
         MediaQualitySlider.Value = _s.MediaQuality;
         MediaQualitySlider.IsEnabled = _s.OptimizeMedia;
@@ -162,7 +188,152 @@ public sealed partial class MainWindow : Window
         _s.DeleteOriginal = DeleteSwitch.IsOn;
         _s.OptimizeMedia = MediaOptimizeSwitch.IsOn;
         MediaQualitySlider.IsEnabled = _s.OptimizeMedia;
+        _s.SmartPhotos = SmartPhotosSwitch.IsOn;
+        _s.SmartAudio = SmartAudioSwitch.IsOn;
+        _s.SmartPng = SmartPngSwitch.IsOn;
+        _s.SmartExecutables = SmartExecutablesSwitch.IsOn;
+        _s.SkipIncompressible = SkipIncompressibleSwitch.IsOn;
+        _s.SmartVideo = SmartVideoSwitch.IsOn;
+        _s.UseGpu = GpuSwitch.IsOn;
+        UpdateSmartUi();
         Changed();
+    }
+
+    void VideoBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || VideoCodecBox.SelectedIndex < 0 || VideoQualityBox.SelectedIndex < 0 || VideoSpeedBox.SelectedIndex < 0) return;
+        _s.VideoCodec = (VideoCodec)VideoCodecBox.SelectedIndex;
+        _s.VideoQuality = (VideoQuality)VideoQualityBox.SelectedIndex;
+        _s.VideoSpeed = (VideoSpeed)VideoSpeedBox.SelectedIndex;
+        Changed();
+        _ = UpdateGpuStatusAsync();
+    }
+
+    void UpdateSmartUi()
+    {
+        var ffmpeg = VideoOptimizer.IsAvailable;
+        VideoCodecBox.IsEnabled = SmartVideoSwitch.IsOn;
+        VideoQualityBox.IsEnabled = SmartVideoSwitch.IsOn;
+        VideoSpeedBox.IsEnabled = SmartVideoSwitch.IsOn;
+        GpuSwitch.IsEnabled = SmartVideoSwitch.IsOn;
+        _ = UpdateGpuStatusAsync();
+        VideoStatusText.Text = ffmpeg
+            ? $"ffmpeg found: {TinyTools.Find("ffmpeg")}. Videos are re-encoded at constant quality, only when that is clearly smaller."
+            : $"Needs ffmpeg, which was not found. Click Install ffmpeg, or run: {FfmpegInstallCommand}";
+        FfmpegButton.Visibility = ffmpeg ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // Says what the graphics card can do. The test encode takes a moment, so it runs in the background.
+    async Task UpdateGpuStatusAsync()
+    {
+        if (!GpuSwitch.IsOn || !SmartVideoSwitch.IsOn || !VideoOptimizer.IsAvailable) { GpuStatusText.Text = ""; return; }
+        GpuStatusText.Text = "Checking your graphics card…";
+        var codec = _s.VideoCodec;
+        var report = await Task.Run(() => VideoOptimizer.CheckGpu(codec));
+        if (!GpuSwitch.IsOn) { GpuStatusText.Text = ""; return; }
+        GpuStatusText.Text = report.Explain() +
+            (report.FfmpegVersion.Length > 0 ? $"\n{report.FfmpegVersion}\n{report.FfmpegPath}" : "");
+    }
+
+    async void GpuTestButton_Click(object sender, RoutedEventArgs e)
+    {
+        VideoOptimizer.ClearGpuCache();
+        await UpdateGpuStatusAsync();
+    }
+
+    // For a card that the current ffmpeg cannot use (for example an ffmpeg that is newer than the NVIDIA driver):
+    // pick a different ffmpeg.exe (its folder must also contain ffprobe.exe).
+    async void FfmpegPickButton_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new FileOpenPicker();
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+        picker.FileTypeFilter.Add(".exe");
+        if (await picker.PickSingleFileAsync() is not { } file) return;
+
+        var folder = Path.GetDirectoryName(file.Path)!;
+        if (!string.Equals(Path.GetFileName(file.Path), "ffmpeg.exe", StringComparison.OrdinalIgnoreCase) ||
+            !File.Exists(Path.Combine(folder, "ffprobe.exe")))
+        {
+            VideoStatusText.Text = "Choose ffmpeg.exe from a folder that also contains ffprobe.exe (the bin folder of an ffmpeg download).";
+            return;
+        }
+
+        _s.FfmpegFolder = folder;
+        TinyTools.FfmpegDirectory = folder;
+        _s.Save();
+        VideoOptimizer.ClearGpuCache();
+        UpdateSmartUi();
+    }
+
+    const string FfmpegInstallCommand = "winget install \"FFmpeg (Essentials Build)\"";
+
+    async void FfmpegButton_Click(object sender, RoutedEventArgs e) => await InstallFfmpegAsync();
+
+    // Runs the winget command in a visible console, so the user can follow it and accept any prompts.
+    async Task InstallFfmpegAsync()
+    {
+        FfmpegButton.IsEnabled = false;
+        VideoStatusText.Text = "Installing ffmpeg… follow the console window, then close it.";
+        string? error = null;
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo("cmd.exe", $"/c {FfmpegInstallCommand} & pause")
+            {
+                UseShellExecute = true
+            });
+            if (process is not null) await process.WaitForExitAsync();
+            RefreshPath();
+            VideoOptimizer.ClearGpuCache();
+        }
+        catch (Exception ex)
+        {
+            error = "Couldn't start the installation: " + ex.Message;
+        }
+        FfmpegButton.IsEnabled = true;
+        UpdateSmartUi();
+        if (error is not null) VideoStatusText.Text = error;
+        else if (!VideoOptimizer.IsAvailable)
+            VideoStatusText.Text = $"ffmpeg still wasn't found. Restart Tiny, or run: {FfmpegInstallCommand}";
+    }
+
+    // A running app keeps its old PATH, so read it again to find the newly installed ffmpeg.
+    static void RefreshPath()
+    {
+        var paths = new[]
+        {
+            Environment.GetEnvironmentVariable("PATH"),
+            Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine),
+            Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.User),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WinGet", "Links")
+        };
+        Environment.SetEnvironmentVariable("PATH", string.Join(Path.PathSeparator,
+            paths.SelectMany(p => (p ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)).Distinct()));
+    }
+
+    async Task PromptForFfmpegAsync()
+    {
+        if (_s.HideFfmpegPrompt || VideoOptimizer.IsAvailable) return;
+        var dialog = new ContentDialog
+        {
+            XamlRoot = ((FrameworkElement)Content).XamlRoot,
+            Title = "ffmpeg is not installed",
+            Content = new TextBlock
+            {
+                Text = "Tiny needs ffmpeg to make videos smaller. Everything else works without it.",
+                TextWrapping = TextWrapping.Wrap
+            },
+            PrimaryButtonText = "Install ffmpeg",
+            SecondaryButtonText = "Don't show again",
+            CloseButtonText = "Not now",
+            DefaultButton = ContentDialogButton.Primary
+        };
+        var choice = await dialog.ShowAsync();
+        if (choice == ContentDialogResult.Secondary)
+        {
+            _s.HideFfmpegPrompt = true;
+            _s.Save();
+        }
+        else if (choice == ContentDialogResult.Primary) await InstallFfmpegAsync();
     }
 
     void AutoUpdate_Toggled(object sender, RoutedEventArgs e)
@@ -170,7 +341,7 @@ public sealed partial class MainWindow : Window
         if (_loading) return;
         _s.AutoUpdate = AutoUpdateSwitch.IsOn;
         _s.Save();
-        UpdateStatusText.Text = _s.AutoUpdate ? "Automatic updates are on." : "Automatic updates are off.";
+        UpdateStatusText.Text = _s.AutoUpdate ? "Update checks are on." : "Update checks are off.";
         if (_s.AutoUpdate) _ = CheckUpdatesAsync(automatic: true);
     }
 
@@ -183,35 +354,49 @@ public sealed partial class MainWindow : Window
         try
         {
             var release = await TinyUpdater.GetNewerReleaseAsync();
+            _s.LastUpdateCheckUtc = DateTime.UtcNow;
+            _s.Save();
             if (release is null)
             {
                 UpdateStatusText.Text = "Tiny is up to date.";
                 return;
             }
 
-            UpdateStatusText.Text = $"Tiny {release.Version} is available.";
-            if (!automatic)
+            var version = release.Version.ToString();
+            UpdateStatusText.Text = $"Tiny {version} is available.";
+            // An automatic check stays quiet about a version the user chose to skip; "Check for updates" always shows it.
+            if (automatic && string.Equals(_s.SkippedUpdateVersion, version, StringComparison.Ordinal)) return;
+
+            // Always show what's new first. Nothing is downloaded or installed until the user chooses to.
+            var dialog = new ContentDialog
             {
-                var dialog = new ContentDialog
-                {
-                    XamlRoot = ((FrameworkElement)Content).XamlRoot,
-                    Title = $"Tiny {release.Version} is available",
-                    Content = release.Notes.Length == 0 ? "Install the latest release from GitHub now?" : release.Notes,
-                    PrimaryButtonText = "Install update",
-                    CloseButtonText = "Later",
-                    DefaultButton = ContentDialogButton.Primary
-                };
-                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+                XamlRoot = ((FrameworkElement)Content).XamlRoot,
+                Title = $"Tiny {version} is available",
+                Content = ChangelogView.Build(release.Notes),
+                PrimaryButtonText = "Install update",
+                SecondaryButtonText = "Remind me later",
+                CloseButtonText = "Skip this version",
+                DefaultButton = ContentDialogButton.Primary
+            };
+            var choice = await dialog.ShowAsync();
+            if (choice == ContentDialogResult.Secondary) return;
+            if (choice != ContentDialogResult.Primary)
+            {
+                _s.SkippedUpdateVersion = version;
+                _s.Save();
+                UpdateStatusText.Text = $"Tiny {version} skipped. \"Check for updates\" still shows it.";
+                return;
             }
 
-            UpdateStatusText.Text = $"Downloading Tiny {release.Version}…";
+            UpdateStatusText.Text = $"Downloading Tiny {version}…";
             await TinyUpdater.DownloadAndInstallAsync(release);
             UpdateStatusText.Text = "Update installer started. Tiny will close to finish the update.";
             Application.Current.Exit();
         }
         catch (Exception ex)
         {
-            UpdateStatusText.Text = "Update failed: " + ex.Message;
+            // Being offline is normal: stay quiet for the automatic check, say so for a manual one.
+            UpdateStatusText.Text = automatic ? "Couldn't check for updates right now." : "Update failed: " + ex.Message;
         }
         finally
         {
@@ -234,6 +419,9 @@ public sealed partial class MainWindow : Window
         _s.IncludePreview = d.IncludePreview; _s.StoreIfLarger = d.StoreIfLarger; _s.DeleteOriginal = d.DeleteOriginal;
         _s.OptimizeMedia = d.OptimizeMedia;
         _s.MediaQuality = d.MediaQuality;
+        _s.SmartPhotos = d.SmartPhotos; _s.SmartAudio = d.SmartAudio; _s.SmartPng = d.SmartPng; _s.SmartExecutables = d.SmartExecutables;
+        _s.SkipIncompressible = d.SkipIncompressible; _s.SmartVideo = d.SmartVideo;
+        _s.VideoCodec = d.VideoCodec; _s.VideoQuality = d.VideoQuality; _s.VideoSpeed = d.VideoSpeed; _s.UseGpu = d.UseGpu;
         _s.AutoUpdate = d.AutoUpdate;
         ApplySettingsToUi();
         _loading = false;
@@ -314,40 +502,51 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        var options = _s.ToOptions();
-        var storeIfLarger = _s.StoreIfLarger;
-        var optimizeMedia = _s.OptimizeMedia;
+        var settings = TinySettings.Load();   // snapshot, so changes made while compressing don't matter
         Bar.Value = 0;
         Bar.Visibility = Visibility.Visible;
         Result.IsOpen = false;
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        CancelButton.IsEnabled = true;
+        CancelButton.Visibility = Visibility.Visible;
         try
         {
             var thumb = _s.IncludePreview ? await GetThumbnailBytesAsync(source) : null;
             var progress = new Progress<double>(v => Bar.Value = v);
-            var optimized = await Task.Run(() => TinyCompression.PackAsync(source.Path, dest, options,
-                thumb, storeIfLarger, optimizeMedia, _s.MediaQuality, progress));
+            if (settings.SmartVideo && VideoOptimizer.IsVideo(source.Path) && VideoOptimizer.IsAvailable)
+                Show(InfoBarSeverity.Informational, "Re-encoding video",
+                    "This can take a while, often longer than the video itself. You can cancel at any time.");
+            var outcome = await Task.Run(() => TinyCompression.PackAsync(source.Path, dest, settings, thumb, progress, cts.Token));
+            var message = TinyCompression.Summarize(outcome, Path.GetFileName(dest), includeSizes: true);
 
-            long before = new FileInfo(source.Path).Length, after = new FileInfo(dest).Length;
-            var saved = before == 0 ? 0 : 100.0 * (before - after) / before;
-            var message = $"{Path.GetFileName(dest)}: {Format(before)} → {Format(after)} " +
-                          (saved >= 0 ? $"({saved:0.#}% smaller)" : $"({-saved:0.#}% larger, mostly preview data)");
-
-            if (optimizeMedia)
-                message += optimized ? " Media was re-encoded; extraction can have lower quality." : " No smaller supported media version was available; original data was kept losslessly.";
-
-            if (_s.DeleteOriginal)
+            if (settings.DeleteOriginal)
             {
-                if (await Task.Run(() => TinyFile.Verify(dest)))
+                if (outcome.ChangesContent)
+                    message += ". Original kept, because the archive holds a re-encoded version";
+                else if (await Task.Run(() => TinyFile.Verify(dest)))
                 {
                     await source.DeleteAsync();
-                    message += ". Original removed.";
+                    message += ". Original removed";
                 }
-                else message += ". Original kept, because the check failed.";
+                else message += ". Original kept, because the check failed";
             }
             Show(InfoBarSeverity.Success, "Done", message);
         }
+        catch (OperationCanceledException) { Show(InfoBarSeverity.Informational, "Cancelled", "Nothing was changed."); }
         catch (Exception ex) { Show(InfoBarSeverity.Error, "Couldn't compress", ex.Message); }
-        finally { Bar.Visibility = Visibility.Collapsed; }
+        finally
+        {
+            Bar.Visibility = Visibility.Collapsed;
+            CancelButton.Visibility = Visibility.Collapsed;
+            _cts = null;
+        }
+    }
+
+    void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        CancelButton.IsEnabled = false;
+        _cts?.Cancel();
     }
 
     internal static async Task<byte[]?> GetThumbnailBytesAsync(StorageFile file)

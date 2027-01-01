@@ -1,0 +1,15 @@
+Tiny uses these open-source programs as separate helper programs (they are run as their own processes; Tiny's own
+code is not linked with them). Their licence texts are in the "Tools\licenses" folder next to Tiny.exe.
+
+libjxl 0.13.0 (cjxl.exe, djxl.exe) - JPEG XL reference implementation
+  BSD 3-Clause licence. Includes Brotli, Highway, libjpeg-turbo, libpng, giflib and libwebp (see Tools\licenses).
+  Source: https://github.com/libjxl/libjxl  (release v0.13.0)
+
+FLAC 1.5.0 (flac.exe, libFLAC.dll) - Free Lossless Audio Codec, Xiph.Org Foundation
+  flac.exe is licensed under the GNU General Public License v2; libFLAC under the BSD 3-Clause licence.
+  Complete corresponding source code: https://github.com/xiph/flac  (tag 1.5.0)
+  Licence texts: Tools\licenses\COPYING.GPL, COPYING.LGPL, COPYING.Xiph
+
+ffmpeg (optional, not included)
+  If you install ffmpeg yourself, Tiny can use it to re-encode videos. ffmpeg is licensed under the LGPL or GPL
+  depending on how it was built: https://ffmpeg.org/legal.html

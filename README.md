@@ -1,57 +1,122 @@
-# Tiny
+<p align="center">
+  <img src="Assets/Logo.png" alt="Tiny logo" width="112">
+</p>
 
-Tiny is a Windows desktop utility that packs one file into a `.tiny` archive and restores it later. Normal compression is lossless: the file contents are recovered as they were packed. An optional media setting can re-encode JPEGs and supported videos to reduce their size, with a possible quality loss.
-Note: If you want to share .tiny files the one that you are sharing to needs to have Tiny app.
+<h1 align="center">Tiny</h1>
 
-## Download and install
+<p align="center">
+  Pack a file into one small <code>.tiny</code> file. Open it straight from Explorer and the original opens in its normal app.
+</p>
 
-The setup program is named **TinySetup.exe**. It installs the app and can add `.tiny` file association, classic right-click commands, and an optional desktop shortcut. On Windows 11, classic commands are under **Show more options**. The setup removes older Tiny compact-menu registrations and does not add commands to the Windows 11 compact menu.
+<p align="center">
+  <a href="https://github.com/KianGamePro/Tiny/actions/workflows/ci.yml"><img alt="Build status" src="https://github.com/KianGamePro/Tiny/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Platform: Windows 10 and 11, x64" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078D4">
+  <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8-512BD4">
+</p>
 
-The first public GitHub release has not been published yet. When it is available, the installer will be linked from [GitHub Releases](https://github.com/KianGamePro/Tiny/releases). To make a local installer, follow [Build from source](#build-from-source).
+Tiny turns one file into one `.tiny` file, a bit like a zip that holds a single file. There is no folder and no extraction step: double-click a `.tiny` file, a small progress window appears, and the original file opens in whatever app you normally use for it.
 
-During installation, the Explorer option adds **Compress to Tiny** for regular files and **Restore original** for `.tiny` files to the classic menu.
+- **Lossless by default.** Restoring gives back the file you packed, and every archive is checked against a SHA-256 checksum.
+- **Smarter for common files.** JPEG photos, WAV audio and Windows programs shrink further than a general-purpose compressor can manage, and still restore byte for byte.
+- **Fits into Windows.** A Windows 11 style app, a file association, and right-click commands in both the classic and the Windows 11 menus.
+- **Optional lossy video.** Re-encode videos at constant quality when you want much smaller files and accept a different video back.
 
-## Use Tiny
+> To open a `.tiny` file, the other person needs Tiny installed.
+
+## Contents
+
+[Install](#install) · [Using Tiny](#using-tiny) · [Smart compression](#smart-compression) · [Options](#options) · [Windows 11 right-click menu](#windows-11-right-click-menu) · [File format](#file-format) · [Benchmarks](#benchmarks) · [Build from source](#build-from-source) · [Troubleshooting](#troubleshooting) · [Privacy and security](#privacy-and-security) · [Contributing](#contributing) · [Changelog](CHANGELOG.md) · [Credits and license](#credits-and-license)
+
+## Install
+
+**Requirements:** Windows 10 version 2004 (build 19041) or later, 64-bit. Windows 11 is recommended.
+
+The setup program is **TinySetup.exe**. It installs Tiny for you (no administrator permission needed for the app itself) and offers these options:
+
+| Option | What it adds |
+| --- | --- |
+| Open `.tiny` files with Tiny | The file association, icon and the double-click behaviour |
+| Right-click menu entries | **Compress to Tiny** and **Restore original** in the classic menu (on Windows 11: **Show more options**) |
+| Windows 11 right-click menu | The same two commands in the compact Windows 11 menu (see [below](#windows-11-right-click-menu)) |
+| Desktop shortcut | An optional shortcut |
+
+The first public release has not been published yet. When it is, the installer will be on [GitHub Releases](https://github.com/KianGamePro/Tiny/releases). Until then, [build the installer yourself](#build-from-source).
+
+## Using Tiny
 
 ### Make a `.tiny` file
 
-1. Open Tiny, then drop one file onto the window or choose **Choose file**.
-2. Tiny writes a `.tiny` file next to the selected file. It leaves the source file in place by default.
-3. The result message shows the input and archive sizes. A negative saving means the archive got larger; the default **Skip compression when it doesn't help** setting stores the data without compression in that case.
+1. Open Tiny and drop a file onto the window, or choose **Choose file**.
+2. Tiny writes a `.tiny` file next to it and shows how much smaller it is. The original stays in place unless you turn on **Delete original afterwards**.
 
-You can also right-click an ordinary file and choose **Compress to Tiny** after enabling the Explorer commands in setup. Tiny handles one file at a time; it does not archive folders or groups of files.
+Or right-click a file in Explorer and choose **Compress to Tiny**. Tiny handles one file at a time; it does not pack folders or groups of files.
 
-### Restore or open an archive
+### Open or restore a `.tiny` file
 
-- Drop a `.tiny` file on Tiny, choose it with **Choose file**, or use **Restore original** from Explorer. Restore writes beside the archive and never overwrites an existing file; if the name is taken, Tiny adds a number such as `(1)`.
-- **Open a .tiny file** restores a temporary copy and opens that copy with its associated app. It does not write the restored file beside the archive.
+- **Double-click it.** Tiny restores a temporary copy and opens it with the app you normally use for that file type.
+- **Restore original** (right-click, or drop it on Tiny) writes the file beside the archive. It never overwrites: if the name is taken, Tiny adds a number such as `(1)`.
 
-### Choose compression options
+Restored files keep the original's modified time. If an archive is damaged, Tiny refuses to restore it instead of giving you a broken file.
 
-The default **Balanced** preset uses Brotli level 9 with a 22-bit window. In **Advanced**:
+## Smart compression
 
-| Preset or method | What it does |
-| --- | --- |
-| Fast | Brotli level 4; lower compression work than Balanced |
-| Balanced | Brotli level 9; default |
-| Smallest | Brotli level 11; can take much longer |
-| Store | Copies the file data without compressing it |
-| Deflate | Zip-style lossless compression |
-| Brotli | Lossless compression with adjustable level and window in Custom mode |
+Before the normal codec runs, Tiny repacks some file types with open tools. Every step is restored and compared with the original straight away; if anything is off, or the saving is under 3%, Tiny uses normal compression for that file.
 
-Other options:
+| File type | What Tiny does | Restoring gives | Typical saving |
+| --- | --- | --- | --- |
+| JPEG photos | Lossless JPEG XL transcode (`cjxl` / `djxl`) | The identical file, byte for byte | 15–20% |
+| WAV audio | FLAC (`flac`) | The identical file, byte for byte | 30–50% |
+| Programs (`.exe`, `.dll` for x86/x64) | x86/x64 code filter (as in xz and 7-Zip) plus Brotli's strongest setting | The identical file, byte for byte | 10–15% on top of normal compression |
+| PNG images (off by default) | Lossless JPEG XL | Identical pixels; the file's bytes can differ | 30–50% |
+| Video (on by default) | Re-encode with ffmpeg at constant quality (H.264, HEVC or AV1), same resolution and frame rate | **The re-encoded video, not the original** | 30–50% |
+| Everything else | Store, Deflate or Brotli | The identical file | Depends on the file |
 
-- **Keep original artwork** adds a preview to the archive. This can increase its size.
-- **Skip compression when it doesn't help** is on by default and stores data as-is when the compressed payload is not smaller.
-- **Delete original afterwards** is off by default. When on, Tiny deletes the source only after the archive can be decoded to the recorded original byte count. Keep backups for important files.
-- **Optimize JPEG photos and videos** is off by default. When enabled, Tiny can re-encode JPEG/JPEG and supported video files (`.mp4`, `.m4v`, `.mov`, `.wmv`, `.avi`, `.mkv`, `.webm`, `.3gp`). Video output is MP4, up to 1280×720. The Media quality slider changes the encoder quality/bitrate target; lower values can make smaller files with more visible quality loss. Unsupported media or files that do not get smaller stay lossless. Re-encoded videos restore as MP4.
-- **Keep Tiny up to date** checks GitHub when the app opens and installs a newer release automatically. It is off by default. **Check for updates** starts a manual check.
+Savings are typical figures and depend heavily on the file. Large files that are already compressed (video, archives) are spot-checked and stored right away instead of spending minutes on them.
 
-### What a `.tiny` archive contains
+**Video re-encoding** is CPU-heavy and often takes longer than the video itself, so the default encoding speed is Fast; choose Balanced or Thorough for smaller files. A **Cancel** button stops a job at any time. It needs [ffmpeg](https://ffmpeg.org/download.html), which Tiny does not include (for example: `winget install "FFmpeg (Essentials Build)"`). A re-encoded video is kept only if it is at least 10% smaller and its duration matches, and Tiny measures a similarity score on a sample from the middle. HEVC and AV1 need a player that supports them; H.264 plays everywhere. Because the archive holds a different video, Tiny never deletes the original automatically in this case.
 
-Format version 2 starts with the `TINY` signature and stores the format version, compression method, original filename, original byte count, optional preview data, and the compressed or uncompressed payload. Version 1 archives are still readable and use Brotli. A `.tiny` file contains one file, not a directory tree.
+The JPEG XL and FLAC programs ship in the `Tools` folder next to `Tiny.exe` (see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)).
 
-The normal Store, Deflate, and Brotli modes preserve file contents losslessly. Media optimization is different: it replaces JPEG/video data with a re-encoded version and may reduce quality. The format records a byte count but does not include a cryptographic checksum or preserve filesystem attributes such as timestamps and access-control settings.
+## Options
+
+Open **Advanced** in the app.
+
+**Compression presets**
+
+| Preset | Method | Use it for |
+| --- | --- | --- |
+| Fast | Brotli level 4 | Quick results |
+| Balanced (default) | Brotli level 9, 22-bit window | Everyday use |
+| Smallest | Brotli level 11, 24-bit window | Maximum size reduction; can be much slower |
+| Custom | Store, Deflate or Brotli, with level and window | Full control |
+
+**Switches**
+
+- **Smart compression:** photos, audio and programs and video (on by default); PNG images (off by default).
+- **Use the graphics card (GPU) for video** (off): if you have a good graphics card (NVIDIA, or Intel or AMD with a hardware encoder), turn this on and encoding can be several times faster. Files are somewhat larger than with the processor at the same quality. Tiny tests the card first and uses the processor if it cannot be used; the page says why a card is not usable, with **Test again** and **Choose ffmpeg…** (to pick a different `ffmpeg.exe`). A common cause on NVIDIA cards is a driver that is older than the ffmpeg build needs: update the driver, or choose an ffmpeg built for an older NVENC API.
+- **Video quality, codec and encoding speed:** quality from Near-lossless to Small, H.264, HEVC or AV1, and Fast, Balanced or Thorough.
+- **Skip files that are already compressed** (on): stores video, archives and similar files instantly.
+- **Skip compression when it doesn't help** (on): stores the data as is when compressing would make it bigger.
+- **Keep original artwork** (on): stores a small preview of the original file in the archive.
+- **Delete original afterwards** (off): deletes the source only after the archive has been checked and restores to the exact recorded size and checksum. It never deletes the original when the archive holds a re-encoded video. Keep backups of important files.
+- **Built-in lossy optimizer** (off): an older option that re-encodes JPEGs and videos with Windows' own encoders (MP4, up to 1280×720). It lowers quality; the smart options above keep much more of it.
+- **Check for updates automatically** (on): checks GitHub when the app opens (at most every few hours) and shows what is new from the release notes, with *Install update*, *Remind me later* and *Skip this version*. Nothing is installed until you choose it.
+
+## Windows 11 right-click menu
+
+On Windows 11, setup can add one entry to the compact menu you get with a normal right-click: **Compress to Tiny** on a regular file and **Restore original** on a `.tiny` file. It is a single menu command that renames itself, because Windows 11 puts a package with two or more commands into a flyout named after the app. It works through a small shell handler (`TinyShell`) and a signed sparse package, so it has a few requirements:
+
+- Windows 11, and the **.NET 8 runtime (x64)** or newer. Tiny itself does not need the runtime. Setup shows whether it found one and has a **Download .NET 8** button.
+- In setup the option is turned off while no .NET 8 runtime is found (a button turns it on anyway if detection is wrong).
+- When the package is set up, setup removes the classic right-click entries: Windows 11 also lists the package's command under **Show more options**, so keeping both would show Tiny twice. On Windows 10, without this option, or without .NET 8, the classic entries stay.
+- Setup asks for administrator permission once, to trust the package's certificate. Each build is signed with a one-off certificate whose private key is discarded after signing, and uninstalling removes the certificate again.
+- If the entry does not appear straight away, sign out and back in, or restart Explorer.
+
+The classic menu keeps working either way. See [Troubleshooting](#troubleshooting) if an entry does nothing.
+
+## File format
+
+A `.tiny` file holds one file, not a directory tree. Format version 3 stores the compression method, an optional content-aware step, the original and restored names and sizes, the modified time, a SHA-256 checksum of the restored file, an optional preview image, and the payload. Versions 1 and 2 are still readable. The complete layout is in [FORMAT.md](FORMAT.md).
 
 ## Benchmarks
 
@@ -73,14 +138,7 @@ dotnet run --project Tiny.Benchmarks -c Release
 
 ## Build from source
 
-### Requirements
-
-- Windows 10 version 2004 (build 19041) or later.
-- .NET 8 SDK.
-- Inno Setup 7 to build the installer.
-- Internet access on the first build so NuGet can restore the Windows App SDK and Windows SDK Build Tools packages.
-
-The project builds the app and bundles it into the setup program. No sparse packages or signing certificate are needed.
+**Requirements:** Windows 10 (build 19041) or later, the .NET 8 SDK or newer, [Inno Setup 7](https://jrsoftware.org/isdl.php) for the installer, and internet access on the first build (NuGet packages, and the helper tools described below).
 
 ```powershell
 git clone https://github.com/KianGamePro/Tiny.git
@@ -88,26 +146,69 @@ cd Tiny
 .\build-installer.ps1
 ```
 
-The installer is written to `Installer/Output/TinySetup.exe`. To publish only the app executable and dependencies:
+The installer is written to `Installer\Output\TinySetup.exe`. The script builds the app, downloads the JPEG XL and FLAC helper programs (checked against pinned SHA-256 values), builds the Windows 11 menu add-on, and packages everything. If a helper or the add-on cannot be built, the installer is still produced without it.
+
+To publish only the app:
 
 ```powershell
 dotnet publish Tiny.csproj -c Release -r win-x64 -p:Platform=x64 -o publish
 ```
 
-The installer currently targets x64 Windows. CI builds the app and runs the benchmark; release tags build and attach `TinySetup.exe` to a GitHub Release.
+To keep one signing certificate across releases (so updates do not ask for administrator permission again), set `TINY_SHELL_PFX` and `TINY_SHELL_PFX_PASSWORD`; the certificate subject must be `CN=Tiny Shell Menu`.
+
+**Tests**
+
+```powershell
+dotnet run --project Tiny.Tests -c Release
+```
+
+The tests cover round trips, damaged and truncated archives, older format versions, and the JPEG, PNG, WAV, program and video steps. Steps that need a helper program (`cjxl`/`djxl`, `flac`, `ffmpeg`) are skipped when it is not installed.
+
+**Project layout**
+
+| Path | What it is |
+| --- | --- |
+| `Tiny.csproj`, `*.xaml`, `*.xaml.cs` | The WinUI 3 app |
+| `TinyFile.cs` | The `.tiny` format: writing, reading, verification |
+| `TinyTransforms.cs`, `X86Filter.cs`, `VideoOptimizer.cs` | The smart compression steps |
+| `TinyCompression.cs`, `TinySettings.cs` | Packing orchestration and saved settings |
+| `TinyShell/` | The Windows 11 right-click menu handler |
+| `Installer/` | Inno Setup script and the install, tool and packaging scripts |
+| `Tiny.Tests/`, `Tiny.Benchmarks/` | Tests and the benchmark harness |
+| `FORMAT.md` | The file format specification |
+
+CI builds the app, builds the menu handler, runs the tests and the benchmark. Release tags build `TinySetup.exe` and attach it to a GitHub Release.
+
+## Troubleshooting
+
+| Where to look | What it tells you |
+| --- | --- |
+| `%LOCALAPPDATA%\Tiny\startup-errors.log` | Errors when the app fails to start |
+| `%LOCALAPPDATA%\Tiny\shell-menu-setup.log` | Problems while setting up the Windows 11 menu |
+| `C:\ProgramData\Tiny\launch.log` | How Tiny was started (arguments, package identity) and whether a right-click job finished |
+| `C:\ProgramData\Tiny\shell-handler.log` | Every click on the Windows 11 menu entry |
+| `%LOCALAPPDATA%\Tiny\gpu-check.log` | What the graphics-card check tried, with ffmpeg's exact messages |
+
+If the Windows 11 menu entry does nothing, run `Shell\Diagnose-ShellMenu.ps1` from the install folder (add `-TestLaunch` to try starting Tiny three ways). It gathers the package state, certificate, .NET versions, the logs above and related Windows event-log errors into one report on your Desktop and clipboard.
+
+## Privacy and security
+
+- Tiny works on your files locally. Nothing is uploaded.
+- The only network use is the optional update check (off by default), which talks to GitHub, and links you choose to open. Downloaded updates are verified against the SHA-256 that GitHub publishes for the release asset.
+- The helper programs are downloaded at build time from their official GitHub releases and verified against pinned SHA-256 values.
+- Report security issues as described in [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for compatibility and change guidelines. For bugs, include the Tiny version, Windows version, steps to reproduce, and relevant logs from `%LOCALAPPDATA%\Tiny`. Do not attach private files or personal data. Security issues should follow [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for compatibility and change guidelines. For bugs, include the Tiny version, your Windows version, the steps to reproduce, and the relevant logs from the table above. Do not attach private files or personal data.
 
-## Credits
+## Credits and license
 
-- [Microsoft .NET](https://dotnet.microsoft.com/), [Windows App SDK / WinUI 3](https://learn.microsoft.com/windows/apps/windows-app-sdk/), and Windows SDK provide the app and Windows integration APIs.
-- Brotli and Deflate implementations are provided by .NET's `System.IO.Compression` APIs.
-- [Inno Setup](https://jrsoftware.org/isinfo.php) builds the Windows installer.
-- GitHub Actions runs the Windows build, benchmark, and release workflows.
+Tiny is maintained by Kian Azizi, and was built with AI assistance and tested by people.
 
-Tiny is maintained by Kian Azizi. The repository currently has no open-source license. Until a license is added, all rights to Tiny's original source and assets are reserved; do not assume the code can be redistributed or modified under an open-source license.
-The app is builded with AI but tested but humans.
-فاا=
-فا
+- [.NET](https://dotnet.microsoft.com/), [Windows App SDK and WinUI 3](https://learn.microsoft.com/windows/apps/windows-app-sdk/) for the app and Windows integration. Brotli and Deflate come from .NET's `System.IO.Compression`.
+- [libjxl](https://github.com/libjxl/libjxl) (JPEG XL) and [FLAC](https://github.com/xiph/flac) for the smart compression steps, and the x86 branch filter from xz and 7-Zip. Licence texts and sources are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+- [ffmpeg](https://ffmpeg.org/) (not included) for optional video re-encoding.
+- [Inno Setup](https://jrsoftware.org/isinfo.php) for the installer, and GitHub Actions for builds and releases.
+
+Tiny's own source code and assets are covered by the terms in [LICENSE](LICENSE).

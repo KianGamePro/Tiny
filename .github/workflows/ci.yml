@@ -19,5 +19,9 @@ jobs:
           dotnet-version: 8.0.x
       - name: Publish Tiny
         run: dotnet publish Tiny.csproj -c Release -r win-x64 -p:Platform=x64 -o publish
+      - name: Build Windows 11 menu handler
+        run: dotnet build TinyShell/TinyShell.csproj -c Release
+      - name: Run format tests
+        run: dotnet run --project Tiny.Tests -c Release
       - name: Run compression benchmark
         run: dotnet run --project Tiny.Benchmarks -c Release

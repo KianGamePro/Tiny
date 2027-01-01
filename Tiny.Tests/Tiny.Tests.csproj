@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plain .NET console tests for the format and the helper-tool steps. Skips what needs tools that are not installed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Tiny.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\TinyFile.cs" Link="TinyFile.cs" />
+    <Compile Include="..\TinyTransforms.cs" Link="TinyTransforms.cs" />
+    <Compile Include="..\X86Filter.cs" Link="X86Filter.cs" />
+    <Compile Include="..\VideoOptimizer.cs" Link="VideoOptimizer.cs" />
+  </ItemGroup>
+</Project>

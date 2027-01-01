@@ -67,6 +67,7 @@
 
                         <TextBlock x:Name="ModeLine" Opacity="0.7" Style="{StaticResource CaptionTextBlockStyle}" />
                         <ProgressBar x:Name="Bar" Visibility="Collapsed" Minimum="0" Maximum="1" />
+                        <Button x:Name="CancelButton" Content="Cancel" Visibility="Collapsed" Click="Cancel_Click" HorizontalAlignment="Left" />
                         <InfoBar x:Name="Result" IsOpen="False" IsClosable="True" />
 
                         <Button Click="Open_Click">
@@ -201,14 +202,198 @@
                             </Grid>
                         </Border>
 
+                        <TextBlock Text="Smart compression" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,12,0,4" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="4">
+                                    <TextBlock Text="Photos: shrink JPEGs without any loss" />
+                                    <TextBlock Text="Repacks JPEG photos with JPEG XL. Typically 15–20% smaller, and restoring gives back the identical file."
+                                               Opacity="0.7" TextWrapping="Wrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="SmartPhotosSwitch" Grid.Column="1" OnContent="" OffContent=""
+                                              MinWidth="0" Toggled="Option_Toggled" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="4">
+                                    <TextBlock Text="Audio: shrink WAV files without any loss" />
+                                    <TextBlock Text="Uses FLAC. Often 30–50% smaller for WAV, and restoring gives back the identical file."
+                                               Opacity="0.7" TextWrapping="Wrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="SmartAudioSwitch" Grid.Column="1" OnContent="" OffContent=""
+                                              MinWidth="0" Toggled="Option_Toggled" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="4">
+                                    <TextBlock Text="Programs: shrink .exe and .dll files without any loss" />
+                                    <TextBlock Text="Converts the addresses in x86/x64 code so repeats compress better, then uses Brotli’s strongest setting. Often 10–15% smaller than normal compression, and restoring gives back the identical file."
+                                               Opacity="0.7" TextWrapping="Wrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="SmartExecutablesSwitch" Grid.Column="1" OnContent="" OffContent=""
+                                              MinWidth="0" Toggled="Option_Toggled" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="4">
+                                    <TextBlock Text="Images: shrink PNGs, same pixels" />
+                                    <TextBlock Text="Usually 30–50% smaller. The restored picture looks exactly the same, but the file’s bytes (and some extra metadata) can differ."
+                                               Opacity="0.7" TextWrapping="Wrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="SmartPngSwitch" Grid.Column="1" OnContent="" OffContent=""
+                                              MinWidth="0" Toggled="Option_Toggled" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="4">
+                                    <TextBlock Text="Skip files that are already compressed" />
+                                    <TextBlock Text="Spots videos, archives and similar files and stores them instantly instead of spending minutes on them."
+                                               Opacity="0.7" TextWrapping="Wrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="SkipIncompressibleSwitch" Grid.Column="1" OnContent="" OffContent=""
+                                              MinWidth="0" Toggled="Option_Toggled" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="4">
+                                    <TextBlock Text="Videos: re-encode smaller (changes the video)" />
+                                    <TextBlock Text="Re-encodes at constant quality with a modern codec, keeping resolution and frame rate. Slow: often longer than the video itself. Only used when clearly smaller; restoring gives the re-encoded video, and the original is never deleted automatically."
+                                               Opacity="0.7" TextWrapping="Wrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                    <TextBlock x:Name="VideoStatusText" TextWrapping="Wrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                    <Button x:Name="FfmpegButton" Content="Install ffmpeg" Click="FfmpegButton_Click"
+                                            Visibility="Collapsed" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="SmartVideoSwitch" Grid.Column="1" OnContent="" OffContent=""
+                                              MinWidth="0" Toggled="Option_Toggled" />
+                            </Grid>
+                        </Border>
+
                         <Border Style="{StaticResource CardStyle}">
                             <Grid ColumnSpacing="16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Optimize JPEG photos and videos" />
-                                    <TextBlock Text="Re-encodes JPEGs and videos to MP4 at up to 720p. This can reduce size, but may lower quality. PNG and unsupported formats stay lossless."
+                                    <TextBlock Text="Video codec" />
+                                    <TextBlock Text="HEVC is about 30% smaller than H.264 and AV1 smaller still, but they are slower and need a player that supports them."
+                                               Opacity="0.7" TextWrapping="Wrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                </StackPanel>
+                                <ComboBox x:Name="VideoCodecBox" Grid.Column="1" Width="230"
+                                          SelectionChanged="VideoBox_SelectionChanged">
+                                    <ComboBoxItem Content="H.264 (plays everywhere)" />
+                                    <ComboBoxItem Content="HEVC / H.265 (smaller)" />
+                                    <ComboBoxItem Content="AV1 (smallest, slowest)" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Video quality" />
+                                    <TextBlock Text="Higher quality keeps more detail and makes a larger file."
+                                               Opacity="0.7" TextWrapping="Wrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                </StackPanel>
+                                <ComboBox x:Name="VideoQualityBox" Grid.Column="1" Width="230"
+                                          SelectionChanged="VideoBox_SelectionChanged">
+                                    <ComboBoxItem Content="Near-lossless" />
+                                    <ComboBoxItem Content="High (recommended)" />
+                                    <ComboBoxItem Content="Balanced" />
+                                    <ComboBoxItem Content="Small" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Encoding speed" />
+                                    <TextBlock Text="Re-encoding video is slow: on many PCs it takes longer than the video itself. Faster settings finish sooner; slower ones make smaller files."
+                                               Opacity="0.7" TextWrapping="Wrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                </StackPanel>
+                                <ComboBox x:Name="VideoSpeedBox" Grid.Column="1" Width="230"
+                                          SelectionChanged="VideoBox_SelectionChanged">
+                                    <ComboBoxItem Content="Fast (recommended)" />
+                                    <ComboBoxItem Content="Balanced" />
+                                    <ComboBoxItem Content="Thorough (slowest, smallest)" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="4">
+                                    <TextBlock Text="Use the graphics card (GPU) for video" />
+                                    <TextBlock Text="If you have a good graphics card (NVIDIA, or Intel or AMD with a hardware encoder), turn this on: encoding can be several times faster. Files come out somewhat larger than with the processor at the same quality. On by default; if the card can’t do it, Tiny uses the processor."
+                                               Opacity="0.7" TextWrapping="Wrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                    <TextBlock x:Name="GpuStatusText" TextWrapping="Wrap" Opacity="0.7" IsTextSelectionEnabled="True"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                        <Button x:Name="GpuTestButton" Content="Test again" Click="GpuTestButton_Click" />
+                                        <Button x:Name="FfmpegPickButton" Content="Choose ffmpeg…" Click="FfmpegPickButton_Click" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <ToggleSwitch x:Name="GpuSwitch" Grid.Column="1" OnContent="" OffContent=""
+                                              MinWidth="0" Toggled="Option_Toggled" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Built-in lossy optimizer (no ffmpeg needed)" />
+                                    <TextBlock Text="Older option: re-encodes JPEGs and videos to MP4 at up to 720p with Windows’ own encoders. This lowers quality; the smart options above keep much more of it."
                                                Opacity="0.7" TextWrapping="Wrap"
                                                Style="{StaticResource CaptionTextBlockStyle}" />
                                 </StackPanel>
@@ -259,8 +444,8 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Spacing="4">
-                                    <TextBlock Text="Keep Tiny up to date" />
-                                    <TextBlock Text="Checks GitHub when Tiny opens and installs a newer release automatically."
+                                    <TextBlock Text="Check for updates automatically" />
+                                    <TextBlock Text="Checks GitHub when Tiny opens (at most every few hours) and shows what’s new. Nothing is installed until you choose Install update."
                                                Opacity="0.7" TextWrapping="Wrap"
                                                Style="{StaticResource CaptionTextBlockStyle}" />
                                     <TextBlock x:Name="UpdateStatusText" Opacity="0.7"
@@ -290,7 +475,7 @@
                                 <Image x:Name="AboutLogo" Width="72" Height="72" />
                                 <StackPanel VerticalAlignment="Center" Spacing="2">
                                     <TextBlock Text="Tiny" Style="{StaticResource SubtitleTextBlockStyle}" />
-                                    <TextBlock Text="Version 1.0.1 · file format v2 (.tiny)" Opacity="0.7" />
+                                    <TextBlock x:Name="VersionText" Text="Version" Opacity="0.7" />
                                     <TextBlock Text="One file in, one file out. Open it and the original opens."
                                                Opacity="0.7" TextWrapping="Wrap" />
                                     <Button Content="View source" Click="ViewSource_Click" HorizontalAlignment="Left" Margin="0,8,0,0" />

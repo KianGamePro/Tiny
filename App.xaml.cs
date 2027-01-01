@@ -8,6 +8,7 @@ public partial class App : Application
 
     public App()
     {
+        LaunchLog.Started(Environment.GetCommandLineArgs().Skip(1).ToArray());   // before any UI exists
         UnhandledException += (_, e) => LogStartupFailure(e.Exception);
         InitializeComponent();
     }
@@ -16,7 +17,6 @@ public partial class App : Application
     {
         try
         {
-            TinyFile.CleanupOldTemp();
             var a = Environment.GetCommandLineArgs().Skip(1).ToArray();
 
             // Right-click: Tiny.exe --compress "file"  /  Tiny.exe --extract "file.tiny"
@@ -31,6 +31,7 @@ public partial class App : Application
                 _window = new MainWindow();
 
             _window.Activate();
+            _ = Task.Run(TinyFile.CleanupOldTemp);   // housekeeping after the window is up, not before
         }
         catch (Exception ex)
         {
