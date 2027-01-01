@@ -6,4 +6,4 @@
 4. Include benchmark input details and machine/runtime information when reporting performance.
 5. Do not commit generated installers, MSIX files, certificates, test media, or personal settings.
 
-Pull requests should describe the behavior change and how it was checked. The project currently has no selected open-source license.
+Pull requests should describe the behavior change and how it was checked. The project is on apache.
